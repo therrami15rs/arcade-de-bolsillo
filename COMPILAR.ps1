@@ -88,7 +88,31 @@ try {
 
   # 1) Paquetes y compilaciones
   Ejecutar 'Descargando paquetes (flutter pub get)' { flutter pub get }
+  # Carpeta para compartir en el Escritorio (respeta OneDrive)
+  $escritorio = [Environment]::GetFolderPath('Desktop')
+  $destino = Join-Path $escritorio (($NombreApp -replace ' ', '_') + '_para_compartir')
+  New-Item -ItemType Directory -Force -Path $destino | Out-Null
+
   Ejecutar 'Compilando APK de Android (la primera vez tarda varios minutos)' { flutter build apk --release }
+  if (-not (Test-Path -LiteralPath $ApkRel)) { Fallar "No se encontró el APK en $ApkRel" }
+  $apkFinal = Join-Path $destino "ArcadeDeBolsillo_$Version.apk"
+  Copy-Item -LiteralPath $ApkRel -Destination $apkFinal -Force
+  Ok "APK copiado a $apkFinal"
+
+  # El plugin del navegador interno para Windows necesita NuGet (nuget.exe).
+  # Si no está instalado, se descarga una sola vez a la carpeta tool\.
+  Paso 'Revisando NuGet (lo necesita la versión de Windows)'
+  if (-not (Get-Command nuget -ErrorAction SilentlyContinue)) {
+    $nuget = Join-Path $PSScriptRoot 'tool\nuget.exe'
+    if (-not (Test-Path -LiteralPath $nuget)) {
+      Write-Host '    Descargando nuget.exe de dist.nuget.org (una sola vez)...'
+      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+      Invoke-WebRequest -Uri 'https://dist.nuget.org/win-x86-commandline/latest/nuget.exe' -OutFile $nuget -UseBasicParsing
+    }
+    $env:PATH = (Join-Path $PSScriptRoot 'tool') + ';' + $env:PATH
+  }
+  if (-not (Get-Command nuget -ErrorAction SilentlyContinue)) { Fallar 'No pude preparar nuget.exe. Revisa tu conexión a internet.' }
+  Ok 'NuGet listo'
 
   # Visual Studio nuevo marca como error las corrutinas "experimentales"
   # que usa el paquete del navegador interno; esta opción lo vuelve aviso.
@@ -96,7 +120,6 @@ try {
   Ejecutar 'Compilando programa de Windows' { flutter build windows --release }
   Remove-Item Env:\CL -ErrorAction SilentlyContinue
 
-  if (-not (Test-Path -LiteralPath $ApkRel)) { Fallar "No se encontró el APK en $ApkRel" }
   if (-not (Test-Path -LiteralPath (Join-Path $CarpetaRel $ExeApp))) { Fallar "No se encontró $ExeApp en $CarpetaRel" }
 
   # 2) DLLs de Visual C++ junto al .exe (así no hace falta instalar VC++ Redistributable)
@@ -111,19 +134,11 @@ try {
     }
   }
 
-  # 3) Carpeta para compartir en el Escritorio
-  $escritorio = [Environment]::GetFolderPath('Desktop')
-  $destino = Join-Path $escritorio (($NombreApp -replace ' ', '_') + '_para_compartir')
-  New-Item -ItemType Directory -Force -Path $destino | Out-Null
-
   # 4) Instalador con Inno Setup
   Ejecutar 'Creando instalador de Windows (Inno Setup)' { & $iscc "/DMyAppVersion=$Version" "/O$destino" $ArchivoIss }
 
   # 5) Copiar APK y guía
-  Paso 'Copiando archivos para compartir'
-  $apkFinal = Join-Path $destino "ArcadeDeBolsillo_$Version.apk"
-  Copy-Item -LiteralPath $ApkRel -Destination $apkFinal -Force
-  Ok (Split-Path $apkFinal -Leaf)
+  Paso 'Copiando la guía'
   if (Test-Path -LiteralPath 'Guia_de_instalacion.pdf') {
     Copy-Item -LiteralPath 'Guia_de_instalacion.pdf' -Destination $destino -Force
     Ok 'Guia_de_instalacion.pdf'
