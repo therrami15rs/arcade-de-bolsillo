@@ -69,7 +69,7 @@ function Buscar-ISCC {
 
 try {
   Write-Host "=============================================" -ForegroundColor Yellow
-  Write-Host "  Compilando: $NombreApp" -ForegroundColor Yellow
+  Write-Host "  Compilando: $NombreApp   (script versión 3)" -ForegroundColor Yellow
   Write-Host "  Carpeta:    $PSScriptRoot" -ForegroundColor Yellow
   Write-Host "=============================================" -ForegroundColor Yellow
 
@@ -112,7 +112,14 @@ try {
     $env:PATH = (Join-Path $PSScriptRoot 'tool') + ';' + $env:PATH
   }
   if (-not (Get-Command nuget -ErrorAction SilentlyContinue)) { Fallar 'No pude preparar nuget.exe. Revisa tu conexión a internet.' }
-  Ok 'NuGet listo'
+  Ok ("NuGet listo: " + (Get-Command nuget).Source)
+  # Si una compilación anterior falló sin NuGet, CMake guardó "NUGET-NOTFOUND"
+  # en su caché; se borra para que lo vuelva a buscar.
+  $cache = 'build\windows\x64\CMakeCache.txt'
+  if ((Test-Path -LiteralPath $cache) -and (Select-String -LiteralPath $cache -Pattern 'NUGET-NOTFOUND' -Quiet)) {
+    Remove-Item -LiteralPath 'build\windows' -Recurse -Force
+    Ok 'Se limpió la caché vieja de CMake (build\windows)'
+  }
 
   # Visual Studio nuevo marca como error las corrutinas "experimentales"
   # que usa el paquete del navegador interno; esta opción lo vuelve aviso.
