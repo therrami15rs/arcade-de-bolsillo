@@ -10,7 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'package:webview_flutter/webview_flutter.dart' show WebViewController;
+
 import 'puente_progreso.dart';
+import 'vista_android.dart';
 
 const Color colorFondo = Color(0xFF140C2A);
 
@@ -119,6 +122,7 @@ class PantallaJuego extends StatefulWidget {
 class _PantallaJuegoState extends State<PantallaJuego> {
   DateTime _ultimaVibracion = DateTime.fromMillisecondsSinceEpoch(0);
   InAppWebViewController? _controlador;
+  WebViewController? _controladorAndroid;
   // Diagnóstico: si el juego no carga, se muestra qué pasó.
   bool _cargado = false;
   final List<String> _errores = [];
@@ -190,8 +194,10 @@ class _PantallaJuegoState extends State<PantallaJuego> {
     if (yaSalio) return;
     var regreso = false;
     try {
-      final r = await _controlador?.evaluateJavascript(source: jsVolverAlMenu);
-      regreso = r == true;
+      final Object? r = esAndroid
+          ? await _controladorAndroid?.runJavaScriptReturningResult(jsVolverAlMenu)
+          : await _controlador?.evaluateJavascript(source: jsVolverAlMenu);
+      regreso = r == true || r.toString() == 'true';
     } catch (_) {
       regreso = false;
     }
@@ -211,7 +217,20 @@ class _PantallaJuegoState extends State<PantallaJuego> {
         body: SafeArea(
           child: Stack(
             children: [
-              Positioned.fill(child: _webView()),
+              Positioned.fill(
+                child: esAndroid
+                    ? VistaAndroid(
+                        script: widget.script,
+                        alGuardar: (dato) => widget.puente.recibirGuardar([dato]),
+                        alVibrar: (ms) => _vibrar([ms]),
+                        alCargar: () {
+                          if (mounted) setState(() => _cargado = true);
+                        },
+                        alError: _anotarError,
+                        alCrear: (c) => _controladorAndroid = c,
+                      )
+                    : _webView(),
+              ),
               if (!_cargado && _errores.isEmpty)
                 const Center(
                   child: Text('Cargando…',

@@ -96,6 +96,13 @@ class PuenteProgreso {
   var cola = [];
   var listo = false;
   function enviar(nombre, dato) {
+    // Android (webview_flutter): canal JavaScript "ArcadePuente", listo desde el inicio.
+    var canal = window.ArcadePuente;
+    if (canal && typeof canal.postMessage === 'function') {
+      try { canal.postMessage(JSON.stringify({ h: nombre, d: dato })); } catch (e) {}
+      return;
+    }
+    // Windows (flutter_inappwebview).
     var p = window.flutter_inappwebview;
     if (listo && p && typeof p.callHandler === 'function') {
       try { p.callHandler(nombre, dato); } catch (e) {}
