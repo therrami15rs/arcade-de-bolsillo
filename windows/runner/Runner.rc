@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.ramiro" "\0"
-            VALUE "FileDescription", "arcade_de_bolsillo" "\0"
+            VALUE "CompanyName", "Ramiro Rojas" "\0"
+            VALUE "FileDescription", "Arcade de bolsillo" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "arcade_de_bolsillo" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.ramiro. All rights reserved." "\0"
             VALUE "OriginalFilename", "arcade_de_bolsillo.exe" "\0"
-            VALUE "ProductName", "arcade_de_bolsillo" "\0"
+            VALUE "ProductName", "Arcade de bolsillo" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
