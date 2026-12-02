@@ -36,6 +36,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // La revisión "lint" de release falla dentro de webview_flutter_android con
+    // algunas versiones de Java; no afecta a la app, así que se omite.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
