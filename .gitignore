@@ -31,3 +31,4 @@ key.properties
 Thumbs.db
 *.log
 __pycache__/
+compilar_log.txt

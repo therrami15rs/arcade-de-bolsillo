@@ -12,6 +12,8 @@ $CarpetaRel = 'build\windows\x64\runner\Release'
 $ApkRel     = 'build\app\outputs\flutter-apk\app-release.apk'
 
 Set-Location -LiteralPath $PSScriptRoot
+# Todo lo que sale en pantalla se guarda también en compilar_log.txt
+try { Start-Transcript -LiteralPath (Join-Path $PSScriptRoot 'compilar_log.txt') -Force | Out-Null } catch { }
 
 function Paso([string]$t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Cyan }
 function Ok([string]$t)   { Write-Host "    OK: $t" -ForegroundColor Green }
@@ -21,13 +23,19 @@ function Fallar([string]$t) {
   Write-Host "  $t" -ForegroundColor Red
   Write-Host "  *************************************************" -ForegroundColor Red
   Write-Host ""
+  try { Stop-Transcript | Out-Null } catch { }
   Read-Host 'Presiona Enter para cerrar'
   exit 1
 }
 # Ejecuta un comando externo y revisa $LASTEXITCODE.
 function Ejecutar([string]$titulo, [scriptblock]$comando) {
   Paso $titulo
-  & $comando
+  # Los avisos que los programas escriben como "error" no deben detener el script;
+  # lo que manda es el código de salida ($LASTEXITCODE).
+  $anterior = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  & $comando 2>&1 | ForEach-Object { "$_" } | Out-Host
+  $ErrorActionPreference = $anterior
   if ($LASTEXITCODE -ne 0) { Fallar "Falló: $titulo (código $LASTEXITCODE). Revisa los mensajes de arriba." }
   Ok $titulo
 }
@@ -127,6 +135,7 @@ try {
   Write-Host "  $destino" -ForegroundColor Green
   Write-Host "=============================================" -ForegroundColor Green
   Start-Process explorer.exe $destino
+  try { Stop-Transcript | Out-Null } catch { }
   Read-Host 'Presiona Enter para cerrar'
   exit 0
 }
